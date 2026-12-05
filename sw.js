@@ -1,11 +1,16 @@
-const CACHE = 'dental-log-v1';
+const CACHE = 'dental-log-v6';
 const ASSETS = [
   './', './index.html', './manifest.json',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'
+  './icon-192.png', './icon-512.png', './maskable-512.png', './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache each file on its own, so one missing file can never break the whole install
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => Promise.allSettled(ASSETS.map(a => c.add(a))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -18,8 +23,9 @@ self.addEventListener('activate', e => {
 
 // Open instantly from cache (works offline), refresh the cache in the background.
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/check.html')) return;          // diagnostic page: always live
   e.respondWith(
     caches.match(req).then(hit => {
       const net = fetch(req)

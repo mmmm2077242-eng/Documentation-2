@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="دفتر الحالات">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>دفتر الحالات</title>
 <style>
 :root{
@@ -220,9 +220,31 @@ textarea{resize:vertical;min-height:80px}
   pointer-events:none;z-index:60;font-size:14px;max-width:90%;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* splash + credit */
+#splash{position:fixed;inset:0;z-index:100;background:#0E5A64;color:#fff;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:12px;padding:24px;text-align:center;transition:opacity .45s ease,visibility .45s}
+#splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+.sp-logo{width:120px;height:120px;border-radius:30px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;
+  animation:spIn .6s cubic-bezier(.2,.8,.2,1) both}
+.sp-logo svg{width:72px;height:72px;fill:#fff}
+#splash h1{margin:8px 0 0;font-size:32px;font-weight:800;animation:spUp .6s .15s both}
+.sp-sub{margin:0;font-size:16px;opacity:.82;animation:spUp .6s .25s both}
+.sp-by{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:0;right:0;margin:0;font-size:16px;opacity:.92;animation:spUp .6s .5s both}
+.sp-by b{font-weight:800;font-size:18px}
+@keyframes spIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.credit{text-align:center;color:var(--muted);font-size:13px;margin:32px 0 0}
+.credit b{color:var(--ink);font-weight:800}
 </style>
 </head>
 <body>
+<div id="splash" role="img" aria-label="دفتر الحالات – Powered by أبو سن">
+  <div class="sp-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 27C56 17 70 15 77 26C84 38 78 50 74 62C72 74 70 86 63 86C57 86 56 72 54 62C52 56 48 56 46 62C44 72 43 86 37 86C30 86 28 74 26 62C22 50 16 38 23 26C30 15 44 17 50 27Z"/></svg></div>
+  <h1>دفتر الحالات</h1>
+  <p class="sp-sub">توثيق حالات الأسنان</p>
+  <p class="sp-by" dir="ltr">Powered by <b>أبو سن</b></p>
+</div>
 <div class="app">
   <header class="top"><h1>دفتر الحالات</h1></header>
   <div id="banner"></div>
@@ -289,7 +311,7 @@ const PRIM = [
   {id:'pLR', ar:'سفلي أيمن', up:false, teeth:[85,84,83,82,81]}
 ];
 const SPECIAL = ['Upper arch','Lower arch','Full mouth'];
-const KEY_CASES = 'cases-v1';
+const KEY_CASES = 'cases-v1', KEY_PROFILE = 'profile-v1';
 const MAX_PHOTOS = 4; // per stage
 
 /* ---------- Helpers ---------- */
@@ -355,7 +377,7 @@ async function sDel(k){
 }
 
 /* ---------- State ---------- */
-const S = { cases: [], view: 'home', fSubject: 'all', fStatus: 'all', q: '', ready: false, storageOK: true };
+const S = { cases: [], profile: {name: ''}, view: 'home', fSubject: 'all', fStatus: 'all', q: '', ready: false, storageOK: true };
 let draft = null;
 let detailPhotos = {};
 let installEvt = null;
@@ -416,7 +438,8 @@ function homeHTML(){
   return `<h2 class="h2" style="margin-top:8px">المواد</h2>
     <div class="tiles">${tiles}</div>
     <h2 class="h2">آخر الحالات ${S.cases.length > 5 ? '<button data-act="nav" data-v="cases">عرض الكل</button>' : ''}</h2>
-    ${recent.length ? `<div class="list">${recent.map(rowHTML).join('')}</div>` : EMPTY_ALL}`;
+    ${recent.length ? `<div class="list">${recent.map(rowHTML).join('')}</div>` : EMPTY_ALL}
+    <p class="credit" dir="ltr">Powered by <b>أبو سن</b></p>`;
 }
 
 function filtered(){
@@ -446,8 +469,9 @@ function settingsHTML(){
   const install = isStandalone() ? '' : `<h2 class="h2" style="margin-top:8px">تثبيت التطبيق</h2>
     ${installEvt ? '<button class="btn primary" data-act="install">تثبيت على الهاتف</button>' : ''}
     <p class="hint">Android: من قائمة Chrome اختر «تثبيت التطبيق». iPhone: من Safari اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>`;
-  return `${install}<h2 class="h2" ${install ? '' : 'style="margin-top:8px"'}>المشاركة على واتساب</h2>
-    <p class="hint" style="margin-top:0">افتح أي حالة واضغط «مشاركة على واتساب». يمكنك إخفاء اسم المريض ورقم الملف قبل الإرسال.</p>
+  return `${install}<h2 class="h2" ${install ? '' : 'style="margin-top:8px"'}>اسمي (يظهر كتوقيع في ملف PDF)</h2>
+    <input id="profName" type="text" placeholder="الاسم الكامل" value="${esc(S.profile.name)}" autocomplete="name">
+    <p class="hint">افتح أي حالة واضغط «مشاركة» لإرسالها كملف PDF كامل (بالمراحل والصور وتوقيعك) أو كنص على واتساب. يمكنك إخفاء اسم المريض ورقم الملف.</p>
     <h2 class="h2">نسخة احتياطية كاملة (مع الصور)</h2>
     <div class="btns">
       <button class="btn" data-act="backup">حفظ نسخة احتياطية</button>
@@ -462,7 +486,8 @@ function settingsHTML(){
     <p class="hint">لو التحميل لا يعمل في متصفحك، استخدم «نسخ الجدول» ثم الصقه في Excel أو Google Sheets.</p>
     <h2 class="h2">حذف كل البيانات</h2>
     <button class="btn outline-danger" data-act="wipe">حذف كل الحالات</button>
-    <p class="hint">يُفضّل كتابة اختصار اسم المريض أو رقم الملف بدلًا من الاسم الكامل.</p>`;
+    <p class="hint">يُفضّل كتابة اختصار اسم المريض أو رقم الملف بدلًا من الاسم الكامل.</p>
+    <p class="credit" dir="ltr">Powered by <b>أبو سن</b></p>`;
 }
 
 function renderBanner(){
@@ -716,7 +741,7 @@ function detailHTML(c){
     <ol class="tl">${tl}</ol>
   </div>
   <div class="sheet-foot">
-    <button class="btn wa wide" data-act="share" data-id="${esc(c.id)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20l1.2-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg>مشاركة على واتساب</button>
+    <button class="btn wa wide" data-act="share" data-id="${esc(c.id)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20l1.2-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg>مشاركة (PDF / واتساب)</button>
     <button class="btn primary" data-act="edit-case" data-id="${esc(c.id)}">تعديل</button>
     <button class="btn outline-danger" data-act="del-case" data-id="${esc(c.id)}">حذف</button>
   </div>`;
@@ -738,8 +763,8 @@ function openDetail(id){
   loadDetailPhotos(c);
 }
 
-/* ----- WhatsApp share ----- */
-function shareText(c, hide){
+/* ----- Share (PDF / WhatsApp text) ----- */
+function shareText(c, hide, name){
   const sb = subj(c.subject), L = [];
   L.push(`🦷 *${sb.id}* – ${sb.ar}`);
   L.push(`*الإجراء:* ${c.procedure}`);
@@ -757,60 +782,305 @@ function shareText(c, hide){
     L.push('', `*${i + 1}) ${s.en}* (${s.ar})`, notes || '📷');
   });
   if (c.notes) L.push('', `*ملاحظات:* ${c.notes}`);
+  if (name) L.push('', `✍️ ${name}`);
   return L.join('\n');
 }
-function dataURLtoFile(d, name){
-  const parts = d.split(','), mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
-  const bin = atob(parts[1]), u = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  return new File([u], name, {type: mime});
-}
-function canShareFiles(){
-  try { return !!(navigator.share && navigator.canShare && navigator.canShare({files: [new File(['x'], 'a.jpg', {type: 'image/jpeg'})]})); }
-  catch (e) { return false; }
-}
-function shareBox(id){
-  const c = S.cases.find(x => x.id === id); if (!c) return;
-  const photoTotal = STAGES.reduce((a, s) => a + (detailPhotos[s.k] || []).length, 0);
-  const files = photoTotal > 0 && canShareFiles();
-  const el = document.createElement('div'); el.className = 'confirm';
-  el.innerHTML = `<div class="scrim"></div><div class="cbox">
-    <h3>مشاركة على واتساب</h3>
-    <label class="chk"><input type="checkbox" id="shHide" checked> إخفاء اسم المريض ورقم الملف</label>
-    ${files ? '<label class="chk"><input type="checkbox" id="shPhotos" checked> إرفاق الصور (من قائمة المشاركة)</label>'
-      : (photoTotal > 0 ? '<p class="hint" style="margin:0 0 12px">إرسال الصور مباشرة غير مدعوم في هذا المتصفح، وسيُرسل النص فقط.</p>' : '')}
-    <div class="cstack">
-      <button class="btn wa" data-s="go">فتح واتساب</button>
-      <button class="btn" data-s="no">إلغاء</button>
-    </div>
-    ${files ? '<p class="hint">لو لم يظهر النص مع الصور في واتساب، ارفع علامة «إرفاق الصور» وأرسل النص وحده.</p>' : ''}
-  </div>`;
-  el.addEventListener('click', e => {
-    const b = e.target.closest('[data-s]'); if (!b) return;
-    if (b.dataset.s === 'go') {
-      const hide = el.querySelector('#shHide').checked;
-      const withPhotos = !!(el.querySelector('#shPhotos') && el.querySelector('#shPhotos').checked);
-      doShare(c, hide, withPhotos);
-    }
-    el.remove();
-  });
-  document.body.appendChild(el);
-}
-async function doShare(c, hide, withPhotos){
-  const text = shareText(c, hide);
-  if (withPhotos) {
-    const list = [];
-    STAGES.forEach(s => (detailPhotos[s.k] || []).forEach((src, i) => list.push(dataURLtoFile(src, `${c.subject}-${s.k}-${i + 1}.jpg`))));
-    if (list.length && navigator.canShare && navigator.canShare({files: list})) {
-      try { await navigator.share({files: list, text, title: c.procedure}); return; }
-      catch (e) { if (e && e.name === 'AbortError') return; }
-    }
-  }
+async function doShareText(c, hide, name){
+  const text = shareText(c, hide, name);
   const w = window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
   if (!w) {
     try { await navigator.clipboard.writeText(text); toast('تعذّر فتح واتساب، تم نسخ النص. الصقه في المحادثة'); }
     catch (e) { toast('تعذّر فتح واتساب من هذه الصفحة'); }
   }
+}
+function canShareFile(f){
+  try { return !!(navigator.share && navigator.canShare && navigator.canShare({files: [f]})); } catch (e) { return false; }
+}
+function downloadFile(f){
+  const url = URL.createObjectURL(f), a = document.createElement('a');
+  a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+}
+async function saveName(name){
+  if (S.profile.name === name) return;
+  S.profile.name = name; await sSet(KEY_PROFILE, S.profile);
+}
+function shareBox(id){
+  const c = S.cases.find(x => x.id === id); if (!c) return;
+  let pdfFile = null;
+  const el = document.createElement('div'); el.className = 'confirm';
+  const options = () => `<h3>مشاركة الحالة</h3>
+    <label class="lbl" for="shName">اسمك (يظهر كتوقيع في آخر الملف)</label>
+    <input id="shName" type="text" placeholder="الاسم الكامل" value="${esc(S.profile.name)}" autocomplete="name" style="margin-bottom:14px">
+    <label class="chk"><input type="checkbox" id="shHide" checked> إخفاء اسم المريض ورقم الملف</label>
+    <div class="cstack">
+      <button class="btn primary" data-s="pdf">إنشاء ملف PDF</button>
+      <button class="btn wa" data-s="wa">إرسال كنص على واتساب</button>
+      <button class="btn" data-s="no">إلغاء</button>
+    </div>`;
+  el.innerHTML = `<div class="scrim"></div><div class="cbox">${options()}</div>`;
+  const setBox = html => { el.querySelector('.cbox').innerHTML = html; };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const act = b.dataset.s;
+    if (act === 'no' || act === 'close') { el.remove(); return; }
+    if (act === 'share') {
+      navigator.share({files: [pdfFile], title: c.procedure, text: `${c.procedure} – ${subj(c.subject).id}`})
+        .then(() => el.remove())
+        .catch(err => { if (!err || err.name !== 'AbortError') toast('تعذّرت المشاركة، جرّب التحميل'); });
+      return;
+    }
+    if (act === 'download') { downloadFile(pdfFile); return; }
+    const hide = el.querySelector('#shHide').checked, name = el.querySelector('#shName').value.trim();
+    if (act === 'wa') { saveName(name); doShareText(c, hide, name); el.remove(); return; }
+    if (act === 'pdf') {
+      if (!name) { toast('اكتب اسمك أولًا ليظهر كتوقيع'); el.querySelector('#shName').focus(); return; }
+      saveName(name);
+      setBox('<h3>جارٍ تجهيز الملف…</h3><p class="hint" style="margin:0">قد يستغرق لحظات لو فيه صور كثيرة.</p>');
+      renderCasePDF(c, {hide, name}).then(f => {
+        pdfFile = f;
+        const can = canShareFile(f);
+        setBox(`<h3>الملف جاهز</h3>
+          <p class="hint" style="margin:0 0 14px;direction:ltr;text-align:right;overflow-wrap:anywhere">${esc(f.name)} · ${Math.max(1, Math.round(f.size / 1024))} KB</p>
+          <div class="cstack">
+            ${can ? '<button class="btn wa" data-s="share">مشاركة (واتساب وغيره)</button>' : ''}
+            <button class="btn ${can ? '' : 'primary'}" data-s="download">تحميل الملف</button>
+            <button class="btn" data-s="close">إغلاق</button>
+          </div>`);
+      }).catch(() => {
+        setBox('<h3>تعذّر إنشاء الملف</h3><div class="cstack"><button class="btn" data-s="close">إغلاق</button></div>');
+      });
+    }
+  });
+  document.body.appendChild(el);
+}
+
+/* ----- PDF engine: pages are drawn on a canvas (so Arabic is shaped by the browser) and embedded as JPEG ----- */
+const PDF = {W: 1240, H: 1754, M: 84};   // A4 at 150 dpi
+const PDF_FONT = '"Segoe UI","Noto Sans Arabic","Noto Naskh Arabic",Tahoma,system-ui,-apple-system,sans-serif';
+
+function loadImg(src){ return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+function canvasJpeg(cv, q){
+  return new Promise((res, rej) => cv.toBlob(b => b ? b.arrayBuffer().then(ab => res(new Uint8Array(ab)), rej) : rej(new Error('jpeg')), 'image/jpeg', q));
+}
+function rrect(ctx, x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function wrapText(ctx, text, maxW){
+  const lines = [];
+  String(text).split('\n').forEach(par => {
+    const words = par.split(/\s+/).filter(Boolean);
+    if (!words.length) { lines.push(''); return; }
+    let cur = '';
+    words.forEach(w => {
+      while (ctx.measureText(w).width > maxW && w.length > 1) {   // very long word: split it
+        let k = w.length - 1; while (k > 1 && ctx.measureText(w.slice(0, k)).width > maxW) k--;
+        if (cur) { lines.push(cur); cur = ''; }
+        lines.push(w.slice(0, k)); w = w.slice(k);
+      }
+      const t = cur ? cur + ' ' + w : w;
+      if (!cur || ctx.measureText(t).width <= maxW) cur = t; else { lines.push(cur); cur = w; }
+    });
+    if (cur) lines.push(cur);
+  });
+  return lines;
+}
+
+function pdfFromJpegs(jpegs){
+  const enc = new TextEncoder(), chunks = [], offs = [];
+  let pos = 0;
+  const put = d => { const b = typeof d === 'string' ? enc.encode(d) : d; chunks.push(b); pos += b.length; };
+  put(new Uint8Array([0x25,0x50,0x44,0x46,0x2D,0x31,0x2E,0x34,0x0A,0x25,0xE2,0xE3,0xCF,0xD3,0x0A]));
+  const n = jpegs.length, pw = 595.28, ph = 841.89;
+  offs[1] = pos; put('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  offs[2] = pos; put(`2 0 obj\n<< /Type /Pages /Kids [${jpegs.map((_, i) => (3 + i * 3) + ' 0 R').join(' ')}] /Count ${n} >>\nendobj\n`);
+  jpegs.forEach((jpg, i) => {
+    const pid = 3 + i * 3, cid = pid + 1, iid = pid + 2;
+    const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    offs[pid] = pos; put(`${pid} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>\nendobj\n`);
+    offs[cid] = pos; put(`${cid} 0 obj\n<< /Length ${content.length} >>\nstream\n${content}\nendstream\nendobj\n`);
+    offs[iid] = pos; put(`${iid} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${PDF.W} /Height ${PDF.H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
+    put(jpg); put('\nendstream\nendobj\n');
+  });
+  const total = 3 + n * 3, xrefPos = pos;
+  let xr = `xref\n0 ${total}\n0000000000 65535 f \n`;
+  for (let i = 1; i < total; i++) xr += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  put(xr); put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+  const out = new Uint8Array(pos); let o = 0;
+  chunks.forEach(b => { out.set(b, o); o += b.length; });
+  return out;
+}
+
+async function layoutCase(c, opts, imgsByStage, scale, dry){
+  const {W, H, M} = PDF, sb = subj(c.subject), color = sb.color;
+  const INK = '#112A32', MUTED = '#566E76', LINE = '#D0DCDD', PEN = '#1B3A6B';
+  const font = (px, w) => `${w || 400} ${px}px ${PDF_FONT}`;
+  const jobs = [], headline = `${c.procedure} – ${sb.id}`;
+  const R = W - M, bottom = H - 120, tlX = R - 28, indent = 80;
+  let cv = null, ctx = null, y = 0, pageNo = 0, inTl = false;
+
+  const set = (px, weight, fill, dir, align) => {
+    ctx.font = font(px, weight); ctx.fillStyle = fill; ctx.direction = dir || 'rtl'; ctx.textAlign = align || 'right'; ctx.textBaseline = 'alphabetic';
+  };
+  const finishPage = () => {
+    if (!cv) return;
+    set(26, 400, '#8A9BA0', 'ltr', 'center'); ctx.fillText(String(pageNo), W / 2, H - 52);
+    const c0 = cv;
+    if (dry) c0.width = c0.height = 0;
+    else jobs.push(canvasJpeg(c0, 0.86).then(b => { c0.width = c0.height = 0; return b; }));
+  };
+  const newPage = () => {
+    finishPage(); pageNo++;
+    cv = document.createElement('canvas'); cv.width = W; cv.height = H; ctx = cv.getContext('2d');
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = color; ctx.fillRect(0, 0, W, 20);
+    y = M;
+    if (pageNo > 1) {
+      set(28, 400, MUTED, 'rtl', 'right'); ctx.fillText(headline, R, y + 28);
+      ctx.fillStyle = LINE; ctx.fillRect(M, y + 48, W - 2 * M, 2); y += 84;
+    }
+  };
+  const ensure = h => { if (y + h > bottom) newPage(); };
+  const advance = h => { if (inTl) { ctx.fillStyle = color + '55'; ctx.fillRect(tlX - 1.5, y, 3, h); } y += h; };
+
+  newPage();
+  /* header */
+  set(30, 600, MUTED, 'rtl', 'right'); ctx.fillText('دفتر الحالات', R, y + 30); y += 64;
+  set(64, 800, INK, 'rtl', 'right');
+  wrapText(ctx, c.procedure || sb.id, W - 2 * M).forEach(l => {
+    ensure(84); set(64, 800, INK, 'rtl', 'right'); ctx.fillText(l, R, y + 64); advance(84);
+  });
+  y += 6;
+  const pillText = `${sb.id} – ${sb.ar}`;
+  set(32, 700, INK, 'rtl', 'right');
+  const pw = ctx.measureText(pillText).width + 72;
+  ctx.fillStyle = color + '33'; rrect(ctx, R - pw, y, pw, 58, 29); ctx.fill();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(R - 30, y + 29, 10, 0, Math.PI * 2); ctx.fill();
+  set(32, 700, INK, 'rtl', 'right'); ctx.fillText(pillText, R - 54, y + 40);
+  y += 58 + 36;
+
+  /* info table */
+  const teeth = (c.teeth && c.teeth.length) ? sortTeeth(c.teeth).join(', ') : '';
+  const cells = [
+    ['التاريخ', fmtDate(c.date), 'ltr'],
+    ['الحالة', (STATUS[c.status] || STATUS.done).label, 'rtl'],
+    ['الأسنان', teeth, 'ltr'],
+    ['العمر / النوع', [c.age ? c.age + ' سنة' : '', GENDER[c.gender] || ''].filter(Boolean).join(' – '), 'rtl'],
+    ['الدكتور المشرف', c.doctor || '', 'rtl']
+  ];
+  if (!opts.hide) cells.push(['المريض', c.patient || '', 'rtl'], ['رقم الملف', c.fileNo || '', 'ltr']);
+  const items = cells.filter(x => x[1]), colW = Math.floor((W - 2 * M - 48) / 2);
+  for (let k = 0; k < items.length; k += 2) {
+    const pair = items.slice(k, k + 2);
+    const wrapped = pair.map(it => { set(36, 600, INK, it[2], 'right'); return wrapText(ctx, it[1], colW); });
+    const rowH = 56 + Math.max(...wrapped.map(w => w.length)) * 50;
+    ensure(rowH);
+    pair.forEach((it, j) => {
+      const cellR = R - j * (colW + 48);
+      set(26, 400, MUTED, 'rtl', 'right'); ctx.fillText(it[0], cellR, y + 28);
+      wrapped[j].forEach((l, m) => { set(36, 600, INK, it[2], 'right'); ctx.fillText(l, cellR, y + 76 + m * 50); });
+    });
+    ctx.fillStyle = LINE; ctx.fillRect(M, y + rowH - 6, W - 2 * M, 2);
+    advance(rowH);
+  }
+
+  /* stages (only the ones that have something) */
+  const shown = STAGES.map((s, i) => ({s, i})).filter(x => stageFilled(c, x.s.k));
+  const textR = R - indent, textW = W - 2 * M - indent;
+  if (shown.length) y += 14;
+  for (let idx = 0; idx < shown.length; idx++) {
+    const {s, i} = shown[idx], last = idx === shown.length - 1;
+    const notes = (c.stages[s.k].notes || '').trim();
+    ensure(160);
+    ctx.fillStyle = color + '44'; ctx.beginPath(); ctx.arc(tlX, y + 30, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.stroke();
+    set(30, 800, INK, 'ltr', 'center'); ctx.fillText(String(i + 1), tlX, y + 41);
+    const hx = tlX - 28 - 22;
+    set(42, 800, INK, 'ltr', 'right'); ctx.fillText(s.en, hx, y + 42);
+    const ew = ctx.measureText(s.en).width;
+    set(30, 400, MUTED, 'rtl', 'right'); ctx.fillText(s.ar, hx - ew - 20, y + 42);
+    y += 58; inTl = true; advance(22);
+    if (notes) {
+      set(36, 400, INK, 'rtl', 'right');
+      wrapText(ctx, notes, textW).forEach(l => { ensure(56); set(36, 400, INK, 'rtl', 'right'); ctx.fillText(l, textR, y + 38); advance(56); });
+      advance(10);
+    }
+    const imgs = imgsByStage[s.k] || [];
+    if (imgs.length) {
+      const cols = imgs.length === 1 ? 1 : imgs.length === 2 ? 2 : 3, gap = 22;
+      const cw = Math.floor((textW - gap * (cols - 1)) / cols);
+      const maxH = (cols === 1 ? 520 : cols === 2 ? 440 : 360) * scale, maxW = cols === 1 ? 760 * scale : cw;
+      for (let k = 0; k < imgs.length; k += cols) {
+        const row = imgs.slice(k, k + cols);
+        let dims = row.map(im => { const f = Math.min(1.25, maxW / im.width, maxH / im.height); return {w: Math.round(im.width * f), h: Math.round(im.height * f)}; });
+        let rh = Math.max(...dims.map(d => d.h));
+        const room = bottom - y;
+        if (rh + 10 > room && room >= 300) {   // squeeze the row into what is left of this page
+          const f = (room - 10) / rh;
+          dims = dims.map(d => ({w: Math.round(d.w * f), h: Math.round(d.h * f)})); rh = Math.max(...dims.map(d => d.h));
+        }
+        ensure(rh + 10);
+        row.forEach((im, j) => {
+          const d = dims[j], cc = cols === 1 ? textR - textW / 2 : textR - j * (cw + gap) - cw / 2, x = Math.round(cc - d.w / 2);
+          ctx.save(); rrect(ctx, x, y, d.w, d.h, 16); ctx.clip(); ctx.drawImage(im, x, y, d.w, d.h); ctx.restore();
+          ctx.strokeStyle = LINE; ctx.lineWidth = 2; rrect(ctx, x, y, d.w, d.h, 16); ctx.stroke();
+        });
+        advance(rh + 22);
+      }
+    }
+    if (last) inTl = false;
+    advance(28);
+  }
+  inTl = false;
+
+  /* general notes */
+  const gen = (c.notes || '').trim();
+  if (gen) {
+    ensure(150); set(34, 800, INK, 'rtl', 'right'); ctx.fillText('ملاحظات', R, y + 34); y += 62;
+    set(36, 400, INK, 'rtl', 'right');
+    wrapText(ctx, gen, W - 2 * M).forEach(l => { ensure(56); set(36, 400, INK, 'rtl', 'right'); ctx.fillText(l, R, y + 38); y += 56; });
+  }
+
+  /* signature: the student's name at the end */
+  const name = (opts.name || '').trim(), sigW = 540, sigH = 190;
+  let sigAlone = false;
+  if (y + 40 + sigH > H - 80) { newPage(); sigAlone = true; }   // the signature may use the bottom margin
+  y += 40;
+  const bx = M, cx = bx + sigW / 2;
+  let px = 58; set(px, 800, PEN, 'rtl', 'center');
+  while (px > 30 && ctx.measureText(name).width > sigW - 20) { px -= 2; set(px, 800, PEN, 'rtl', 'center'); }
+  ctx.fillText(name, cx, y + 70);
+  ctx.fillStyle = INK; ctx.fillRect(bx, y + 88, sigW, 3);
+  set(28, 400, MUTED, 'rtl', 'center'); ctx.fillText('توقيع الطالب', cx, y + 132);
+  set(26, 400, MUTED, 'rtl', 'center'); ctx.fillText('تاريخ التصدير: ' + fmtDate(today()), cx, y + 172);
+  y += sigH;
+
+  finishPage();
+  return {jobs, sigAlone};
+}
+
+async function renderCasePDF(c, opts){
+  const imgsByStage = {};
+  for (const s of STAGES) {
+    imgsByStage[s.k] = [];
+    if (!stageFilled(c, s.k) || !c.stages[s.k].n) continue;
+    let arr = []; try { arr = await getStagePhotos(c.id, s.k); } catch (e) {}
+    for (const src of arr) { try { imgsByStage[s.k].push(await loadImg(src)); } catch (e) {} }
+  }
+  // If the signature would end up alone on a last page, shrink the photos a little so it fits with the content.
+  let scale = 1;
+  for (const sc of [1, 0.85, 0.72, 0.6]) {
+    const t = await layoutCase(c, opts, imgsByStage, sc, true);
+    if (!t.sigAlone) { scale = sc; break; }
+  }
+  const res = await layoutCase(c, opts, imgsByStage, scale, false);
+  const bytes = pdfFromJpegs(await Promise.all(res.jobs));
+  const slug = String(c.procedure || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const fname = ['Case', c.subject, slug, c.date].filter(Boolean).join('_') + '.pdf';
+  return new File([bytes], fname, {type: 'application/pdf'});
 }
 
 /* ----- Export ----- */
@@ -950,12 +1220,23 @@ document.addEventListener('input', e => {
     if (t.dataset.st) { draft.stages[t.dataset.st].notes = t.value; updateInd(t.dataset.st); }
   }
   if (t.id === 'q') { S.q = t.value; updateList(); }
+  if (t.id === 'profName') S.profile.name = t.value;
 });
 document.addEventListener('change', async e => {
   const t = e.target;
+  if (t.id === 'profName') { S.profile.name = t.value.trim(); await sSet(KEY_PROFILE, S.profile); toast('تم حفظ الاسم'); return; }
   if (t.id === 'restoreIn') { await importBackup(t.files && t.files[0]); t.value = ''; return; }
   if (t.dataset && t.dataset.photo) { await addPhotos(t.dataset.photo, t.files); t.value = ''; }
 });
+
+/* ---------- Splash ---------- */
+const splashT0 = Date.now();
+function hideSplash(){
+  const sp = $('#splash'); if (!sp || sp.dataset.done) return;
+  sp.dataset.done = '1'; sp.classList.add('hide'); sp.setAttribute('aria-hidden', 'true');
+  setTimeout(() => sp.remove(), 700);
+}
+(function(){ const sp = $('#splash'); if (sp) sp.addEventListener('click', hideSplash); setTimeout(hideSplash, 3000); })();
 
 /* ---------- Init ---------- */
 (async function init(){
@@ -964,7 +1245,9 @@ document.addEventListener('change', async e => {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   S.storageOK = await sSet('app-check', {t: 1});
   const c = await sGet(KEY_CASES); if (Array.isArray(c)) S.cases = c.map(normalize);
+  const pf = await sGet(KEY_PROFILE); if (pf && typeof pf.name === 'string') S.profile = {name: pf.name};
   S.ready = true; render();
+  setTimeout(hideSplash, Math.max(0, 1700 - (Date.now() - splashT0)));
 })();
 </script>
 </body>
